@@ -3,11 +3,66 @@
 @tailwind utilities;
 
 :root {
-  --background: #f8fafc;
+  --background: #fafbfe;
+  --text-primary: #0f172a;
+  --brand: #2563eb;
+  --brand-glow: rgba(37, 99, 235, 0.15);
 }
 
 body {
   background: var(--background);
-  color: #0f172a;
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  position: relative;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(219, 234, 254, 0.3) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(243, 232, 255, 0.3) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(224, 242, 254, 0.2) 0px, transparent 50%);
+  background-attachment: fixed;
+}
+
+/* Premium utility classes and micro-interactions */
+.glow-card {
+  position: relative;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+.glow-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.05), 0 8px 10px -6px rgba(37, 99, 235, 0.05);
+}
+
+.gradient-title {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.btn-premium {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+.btn-premium:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+.btn-premium:active {
+  transform: translateY(0);
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

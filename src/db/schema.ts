@@ -62,6 +62,8 @@ export const leads = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    notes: text("notes"),
+    statusHistory: jsonb("status_history"),
   },
   (table) => ({
     sourceExternalUnique: uniqueIndex("leads_source_external_unique").on(

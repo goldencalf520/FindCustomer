@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, or, sql, count, avg } from "drizzle-orm";
 import { db } from "@/db/client";
 import { leads, sources } from "@/db/schema";
 
@@ -52,43 +52,77 @@ export interface DashboardStats {
 }
 
 export async function getStats(): Promise<DashboardStats> {
-  const rows = await db
-    .select({
-      status: leads.status,
-      sourceKey: leads.sourceKey,
-      customerType: leads.customerType,
-      score: leads.score,
-    })
-    .from(leads);
+  const [
+    totalRes,
+    hotRes,
+    avgRes,
+    statusRes,
+    sourceRes,
+    customerTypeRes,
+  ] = await Promise.all([
+    db.select({ value: count() }).from(leads),
+    db.select({ value: count() }).from(leads).where(gte(leads.score, 70)),
+    db.select({ value: avg(leads.score) }).from(leads),
+    db.select({ status: leads.status, count: count() }).from(leads).groupBy(leads.status),
+    db.select({ sourceKey: leads.sourceKey, count: count() }).from(leads).groupBy(leads.sourceKey),
+    db.select({ customerType: leads.customerType, count: count() }).from(leads).groupBy(leads.customerType),
+  ]);
+
+  const total = totalRes[0]?.value ?? 0;
+  const hotCount = hotRes[0]?.value ?? 0;
+  const avgScore = avgRes[0]?.value ? Math.round(Number(avgRes[0].value)) : 0;
 
   const byStatus: Record<string, number> = {};
-  const bySource: Record<string, number> = {};
-  const byCustomerType: Record<string, number> = {};
-  let scoreSum = 0;
-  let hotCount = 0;
+  for (const r of statusRes) {
+    byStatus[r.status] = r.count;
+  }
 
-  for (const r of rows) {
-    byStatus[r.status] = (byStatus[r.status] ?? 0) + 1;
-    bySource[r.sourceKey] = (bySource[r.sourceKey] ?? 0) + 1;
+  const bySource: Record<string, number> = {};
+  for (const r of sourceRes) {
+    bySource[r.sourceKey] = r.count;
+  }
+
+  const byCustomerType: Record<string, number> = {};
+  for (const r of customerTypeRes) {
     const ct = r.customerType ?? "未分类";
-    byCustomerType[ct] = (byCustomerType[ct] ?? 0) + 1;
-    scoreSum += r.score;
-    if (r.score >= 70) hotCount++;
+    byCustomerType[ct] = (byCustomerType[ct] ?? 0) + r.count;
   }
 
   return {
-    total: rows.length,
+    total,
     byStatus,
     bySource,
     byCustomerType,
-    avgScore: rows.length ? Math.round(scoreSum / rows.length) : 0,
+    avgScore,
     hotCount,
   };
 }
 
 export async function updateLeadStatus(id: number, status: string) {
+  const lead = await getLead(id);
+  if (!lead) return;
+
+  const history = Array.isArray(lead.statusHistory)
+    ? (lead.statusHistory as any[])
+    : [];
+
+  const updatedHistory = [
+    ...history,
+    { status, timestamp: new Date().toISOString() },
+  ];
+
   await db
     .update(leads)
-    .set({ status })
-    .where(sql`${leads.id} = ${id}`);
+    .set({
+      status,
+      statusHistory: updatedHistory,
+    })
+    .where(eq(leads.id, id));
+}
+
+export async function updateLeadNotes(id: number, notes: string) {
+  await db
+    .update(leads)
+    .set({ notes })
+    .where(eq(leads.id, id));
 }

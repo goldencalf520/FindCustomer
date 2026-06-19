@@ -35,7 +35,9 @@ const STATEMENTS = [
     status VARCHAR(32) NOT NULL DEFAULT 'new',
     published_at TIMESTAMPTZ,
     fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    notes TEXT,
+    status_history JSONB
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS leads_source_external_unique
     ON leads (source_key, external_id)`,
@@ -53,6 +55,8 @@ const STATEMENTS = [
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     finished_at TIMESTAMPTZ
   )`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS notes TEXT`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS status_history JSONB`,
 ];
 
 export async function ensureSchema(): Promise<void> {

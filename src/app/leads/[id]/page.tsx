@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getLead } from "@/lib/queries";
 import { StatusSelect } from "@/components/StatusSelect";
 import { scoreColor } from "@/lib/labels";
+import { LeadFollowUp } from "@/components/LeadFollowUp";
 
 export const dynamic = "force-dynamic";
 
@@ -33,60 +34,97 @@ export default async function LeadDetailPage({
     ["客户群体", lead.customerType],
     ["类别", lead.category],
     ["地区", lead.location],
-    ["预算/价格", typeof lead.budget === "number" ? `¥${lead.budget.toLocaleString()}` : null],
+    ["预算/价格", typeof lead.budget === "number" && lead.budget > 0 ? `¥${lead.budget.toLocaleString()}` : "面议 / 暂无预算"],
     ["联系人", lead.contactName],
     ["联系渠道", lead.contactChannel],
     ["发布时间", lead.publishedAt ? new Date(lead.publishedAt).toLocaleString("zh-CN") : null],
   ];
 
   return (
-    <div className="space-y-6">
-      <Link href="/" className="text-sm text-gray-500 hover:text-brand">
-        ← 返回看板
+    <div className="space-y-6 max-w-4xl mx-auto py-2 animate-fade-in">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-brand transition-colors"
+      >
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        返回线索看板
       </Link>
 
-      <div className="rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="text-xl font-bold">{lead.title}</h1>
-          <div className="text-right">
-            <div className={`text-3xl font-bold ${scoreColor(lead.score)}`}>
-              {lead.score}
+      <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-6">
+        {/* 头部摘要 */}
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+          <div className="space-y-2 min-w-0 flex-1">
+            <span className="inline-flex items-center rounded-md bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+              ID: {lead.id}
+            </span>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 leading-snug">{lead.title}</h1>
+          </div>
+          <div className="flex items-center gap-4 bg-slate-50 border border-slate-100 p-3 rounded-xl">
+            <div className="text-right">
+              <div className={`text-3xl font-black tracking-tight ${scoreColor(lead.score)}`}>
+                {lead.score}
+              </div>
+              <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400">潜客评分</div>
             </div>
-            <div className="text-xs text-gray-400">潜客评分</div>
           </div>
         </div>
 
-        <div className="mt-3">
+        {/* 状态控制 */}
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-bold text-slate-500">跟进状态：</span>
           <StatusSelect leadId={lead.id} current={lead.status} />
         </div>
 
+        {/* 线索描述 */}
         {lead.description && (
-          <p className="mt-4 whitespace-pre-wrap text-gray-700">
-            {lead.description}
-          </p>
+          <div className="bg-slate-50/50 rounded-xl p-4 border border-slate-100/50">
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">需求描述</h3>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+              {lead.description}
+            </p>
+          </div>
         )}
 
-        <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-          {rows
-            .filter(([, v]) => v != null && v !== "")
-            .map(([label, value]) => (
-              <div key={label} className="flex justify-between border-b border-gray-50 py-1">
-                <dt className="text-sm text-gray-400">{label}</dt>
-                <dd className="text-sm font-medium text-gray-700">{value}</dd>
-              </div>
-            ))}
-        </dl>
+        {/* 核心元信息网格 */}
+        <div>
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">线索元数据</h3>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+            {rows
+              .filter(([, v]) => v != null && v !== "")
+              .map(([label, value]) => (
+                <div key={label} className="flex justify-between border-b border-slate-100/50 py-2.5 text-sm">
+                  <dt className="font-semibold text-slate-400">{label}</dt>
+                  <dd className="font-semibold text-slate-700">{value}</dd>
+                </div>
+              ))}
+          </dl>
+        </div>
 
+        {/* 外部链接 */}
         {lead.url && (
-          <a
-            href={lead.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-block rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
-          >
-            查看原始页面 ↗
-          </a>
+          <div className="pt-2">
+            <a
+              href={lead.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition duration-150 btn-premium shadow-sm"
+            >
+              查看原始页面 ↗
+            </a>
+          </div>
         )}
+      </div>
+
+      {/* CRM 跟进记录与时间线 */}
+      <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <LeadFollowUp
+          leadId={lead.id}
+          initialNotes={lead.notes}
+          statusHistory={lead.statusHistory}
+          createdAt={lead.createdAt}
+        />
       </div>
     </div>
   );
