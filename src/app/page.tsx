@@ -1,8 +1,11 @@
-import { listLeads, listSources, getStats } from "@/lib/queries";
+import Link from "next/link";
+import { listLeads, listSources, getStats, getFollowUpQueue } from "@/lib/queries";
 import { LeadCard } from "@/components/LeadCard";
 import { LeadFilters } from "@/components/LeadFilters";
 import { SyncButton } from "@/components/SyncButton";
 import { SetupNotice } from "@/components/SetupNotice";
+import { SOURCE_NAMES } from "@/lib/labels";
+import { getFirstResponseState, formatDateTime } from "@/lib/followup";
 
 export const dynamic = "force-dynamic";
 
@@ -14,22 +17,22 @@ interface SearchParams {
   minScore?: string;
 }
 
-const SOURCE_NAMES: Record<string, string> = {
-  zhubajie: "猪八戒",
-  boss: "BOSS 直聘",
-  xianyu: "闲鱼",
-};
-
 const SOURCE_COLORS: Record<string, string> = {
   zhubajie: "bg-orange-500",
   boss: "bg-teal-500",
   xianyu: "bg-rose-500",
+  xiaohongshu: "bg-red-500",
+  zhihu: "bg-blue-500",
+  dipu: "bg-emerald-500",
 };
 
 const SOURCE_TEXT_COLORS: Record<string, string> = {
   zhubajie: "text-orange-600",
   boss: "text-teal-600",
   xianyu: "text-rose-600",
+  xiaohongshu: "text-red-600",
+  zhihu: "text-blue-600",
+  dipu: "text-emerald-600",
 };
 
 interface StatCardProps {
@@ -66,8 +69,9 @@ export default async function HomePage({
   let leads: Awaited<ReturnType<typeof listLeads>>;
   let sources: Awaited<ReturnType<typeof listSources>>;
   let stats: Awaited<ReturnType<typeof getStats>>;
+  let queue: Awaited<ReturnType<typeof getFollowUpQueue>>;
   try {
-    [leads, sources, stats] = await Promise.all([
+    [leads, sources, stats, queue] = await Promise.all([
       listLeads({
         sourceKey: searchParams.source,
         customerType: searchParams.customerType,
@@ -77,6 +81,7 @@ export default async function HomePage({
       }),
       listSources(),
       getStats(),
+      getFollowUpQueue(),
     ]);
   } catch (err) {
     return <SetupNotice error={err instanceof Error ? err.message : String(err)} />;
@@ -98,6 +103,17 @@ export default async function HomePage({
       textColor: SOURCE_TEXT_COLORS[key] ?? "text-slate-600",
     };
   });
+
+  // 计算各渠道转化率（已成交 / 该渠道线索数），按转化率降序
+  const conversionShares = Object.entries(stats.conversionBySource)
+    .map(([key, c]) => ({
+      key,
+      name: SOURCE_NAMES[key] ?? key,
+      color: SOURCE_COLORS[key] ?? "bg-slate-400",
+      textColor: SOURCE_TEXT_COLORS[key] ?? "text-slate-600",
+      ...c,
+    }))
+    .sort((a, b) => b.rate - a.rate);
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto py-2">
@@ -159,6 +175,79 @@ export default async function HomePage({
         />
       </div>
 
+      {/* 今日跟进提醒：待首响 + 跟进逾期，按紧急度聚合（首响速度是转化最大乘数） */}
+      {(queue.awaiting.length > 0 || queue.overdue.length > 0) && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-sky-100 bg-sky-50/40 p-5 shadow-sm">
+            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              ⏱ 待首响线索
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700">
+                {stats.awaitingFirstResponse}
+              </span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">高潜优先 · 越快触达转化越高</p>
+            <ul className="mt-3 space-y-2">
+              {queue.awaiting.map((l) => {
+                const fr = getFirstResponseState(l);
+                return (
+                  <li key={l.id}>
+                    <Link
+                      href={`/leads/${l.id}`}
+                      className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm shadow-sm hover:shadow transition"
+                    >
+                      <span className="font-mono text-xs font-bold text-slate-400 w-6">{l.score}</span>
+                      <span className="truncate flex-1 text-slate-700 font-medium">{l.title}</span>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {SOURCE_NAMES[l.sourceKey] ?? l.sourceKey}
+                      </span>
+                      <span
+                        className={`text-[11px] font-semibold shrink-0 ${
+                          fr.urgency === "overdue" ? "text-red-600" : "text-sky-600"
+                        }`}
+                      >
+                        {fr.label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+              {queue.awaiting.length === 0 && (
+                <li className="text-xs text-slate-400 px-1">暂无待首响线索 🎉</li>
+              )}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-red-100 bg-red-50/30 p-5 shadow-sm">
+            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              ⚠ 跟进已逾期
+              <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                {stats.overdueFollowUp}
+              </span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">已排期但到点未跟进，尽快处理</p>
+            <ul className="mt-3 space-y-2">
+              {queue.overdue.map((l) => (
+                <li key={l.id}>
+                  <Link
+                    href={`/leads/${l.id}`}
+                    className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm shadow-sm hover:shadow transition"
+                  >
+                    <span className="font-mono text-xs font-bold text-slate-400 w-6">{l.score}</span>
+                    <span className="truncate flex-1 text-slate-700 font-medium">{l.title}</span>
+                    <span className="text-[11px] font-semibold text-red-600 shrink-0">
+                      {l.nextActionAt ? formatDateTime(l.nextActionAt) : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              {queue.overdue.length === 0 && (
+                <li className="text-xs text-slate-400 px-1">暂无逾期跟进 👍</li>
+              )}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {/* 数据源与占比可视化 */}
       {stats.total > 0 && (
         <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
@@ -185,6 +274,55 @@ export default async function HomePage({
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 各渠道转化率：衡量小红书 / 知乎等线上平台及地推的获客成交效果 */}
+      {stats.total > 0 && (
+        <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-800">各渠道转化率</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                按「已成交 / 该渠道线索数」计算，衡量小红书、知乎等线上平台及地推的获客成交效果
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-2xl font-extrabold text-green-600">
+                {stats.conversionRate}%
+              </div>
+              <div className="text-xs text-slate-400 font-medium">
+                整体转化率 · 已成交 {stats.convertedCount} / {stats.total}
+              </div>
+            </div>
+          </div>
+          <div className="mt-5 space-y-3">
+            {conversionShares.map((s) => (
+              <div key={s.key} className="flex items-center gap-3">
+                <div className="flex w-28 shrink-0 items-center gap-2">
+                  <span className={`h-2.5 w-2.5 rounded-full ${s.color}`} />
+                  <span className="text-sm font-semibold text-slate-700 truncate">
+                    {s.name}
+                  </span>
+                </div>
+                <div className="h-3 flex-1 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    style={{ width: `${Math.min(100, s.rate)}%` }}
+                    className={`h-full ${s.color} transition-all duration-500`}
+                  />
+                </div>
+                <div className="w-32 shrink-0 text-right text-xs">
+                  <span className={`font-mono font-bold ${s.textColor}`}>
+                    {s.rate}%
+                  </span>
+                  <span className="text-slate-400">
+                    {" "}
+                    ({s.converted}/{s.total})
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

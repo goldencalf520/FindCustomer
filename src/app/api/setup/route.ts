@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureSchema } from "@/db/migrate";
 import { syncSourcesMeta } from "@/lib/ingest";
+import { syncPlaybooksMeta } from "@/lib/queries";
 import { requireAuth } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
   try {
     await ensureSchema();
     await syncSourcesMeta();
+    await syncPlaybooksMeta();
     return NextResponse.json({ ok: true, message: "数据库初始化完成" });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

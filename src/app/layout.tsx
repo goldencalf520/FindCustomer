@@ -33,6 +33,9 @@ export default function RootLayout({
                 <Link href="/" className="text-slate-600 hover:text-brand transition-colors">
                   线索看板
                 </Link>
+                <Link href="/playbooks" className="text-slate-600 hover:text-brand transition-colors">
+                  话术库
+                </Link>
                 <Link href="/sources" className="text-slate-600 hover:text-brand transition-colors">
                   数据源配置
                 </Link>

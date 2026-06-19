@@ -11,7 +11,15 @@
  * 《个人信息保护法》等法律法规——不要抓取或存储用户的隐私敏感信息。
  */
 
-export type SourceType = "recruiting" | "outsourcing" | "secondhand" | "other";
+export type SourceType =
+  | "recruiting"
+  | "outsourcing"
+  | "secondhand"
+  // 线上内容/社交平台（小红书、知乎等），通过内容获客并衡量转化率
+  | "social"
+  // 地推/线下活动，参加活动现场沟通、建立联系后录入的线索
+  | "offline"
+  | "other";
 
 /** 适配器抓取/导入后产出的标准化线索 */
 export interface RawLead {

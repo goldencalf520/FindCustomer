@@ -1,18 +1,16 @@
 import Link from "next/link";
 import type { Lead } from "@/db/schema";
-import { scoreColor } from "@/lib/labels";
+import { scoreColor, SOURCE_NAMES } from "@/lib/labels";
+import { getFirstResponseState, getNextActionState, formatDateTime } from "@/lib/followup";
 import { StatusSelect } from "./StatusSelect";
-
-const SOURCE_NAMES: Record<string, string> = {
-  zhubajie: "猪八戒",
-  boss: "BOSS 直聘",
-  xianyu: "闲鱼",
-};
 
 const SOURCE_STYLES: Record<string, string> = {
   zhubajie: "bg-orange-50 text-orange-700 border-orange-200/60 border",
   boss: "bg-teal-50 text-teal-700 border-teal-200/60 border",
   xianyu: "bg-rose-50 text-rose-700 border-rose-200/60 border",
+  xiaohongshu: "bg-red-50 text-red-700 border-red-200/60 border",
+  zhihu: "bg-blue-50 text-blue-700 border-blue-200/60 border",
+  dipu: "bg-emerald-50 text-emerald-700 border-emerald-200/60 border",
 };
 
 function timeAgo(date: Date | null): string {
@@ -33,6 +31,18 @@ export function LeadCard({ lead }: { lead: Lead }) {
   };
 
   const level = getScoreLevel(lead.score);
+  const fr = getFirstResponseState(lead);
+  const na = getNextActionState(lead);
+
+  // 首响徽标样式：超时红、临近黄、正常蓝、已完成绿
+  const frStyle =
+    fr.urgency === "overdue"
+      ? "bg-red-50 text-red-700 border-red-100"
+      : fr.urgency === "soon"
+      ? "bg-amber-50 text-amber-700 border-amber-100"
+      : fr.urgency === "done"
+      ? "bg-emerald-50 text-emerald-700 border-emerald-100"
+      : "bg-sky-50 text-sky-700 border-sky-100";
 
   return (
     <div className="glow-card rounded-xl bg-white p-5 shadow-sm transition hover:shadow-md animate-fade-in">
@@ -88,6 +98,29 @@ export function LeadCard({ lead }: { lead: Lead }) {
             {lead.notes && (
               <span className="flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-amber-700 border border-amber-100/50">
                 💬 已备注跟进
+              </span>
+            )}
+            {/* 首响计时徽标 */}
+            {fr.urgency !== "done" && (
+              <span className={`flex items-center gap-1 rounded border px-1.5 py-0.5 font-semibold ${frStyle}`}>
+                ⏱ {fr.label}
+              </span>
+            )}
+            {fr.responded && (
+              <span className={`flex items-center gap-1 rounded border px-1.5 py-0.5 font-semibold ${frStyle}`}>
+                ✓ 已首响
+              </span>
+            )}
+            {/* 下次跟进徽标 */}
+            {na.has && (
+              <span
+                className={`flex items-center gap-1 rounded border px-1.5 py-0.5 font-semibold ${
+                  na.overdue
+                    ? "bg-red-50 text-red-700 border-red-100"
+                    : "bg-indigo-50 text-indigo-700 border-indigo-100"
+                }`}
+              >
+                {na.overdue ? "⚠ 跟进逾期" : "📅 跟进"} {formatDateTime(na.at!)}
               </span>
             )}
           </div>

@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLead } from "@/lib/queries";
+import { getLead, listPlaybooks } from "@/lib/queries";
 import { StatusSelect } from "@/components/StatusSelect";
-import { scoreColor } from "@/lib/labels";
+import { scoreColor, SOURCE_NAMES } from "@/lib/labels";
 import { LeadFollowUp } from "@/components/LeadFollowUp";
+import { PlaybookList } from "@/components/PlaybookList";
 
 export const dynamic = "force-dynamic";
-
-const SOURCE_NAMES: Record<string, string> = {
-  zhubajie: "猪八戒",
-  boss: "BOSS 直聘",
-  xianyu: "闲鱼",
-};
 
 export default async function LeadDetailPage({
   params,
@@ -22,8 +17,10 @@ export default async function LeadDetailPage({
   if (!Number.isInteger(id)) notFound();
 
   let lead;
+  let playbooks: Awaited<ReturnType<typeof listPlaybooks>> = [];
   try {
     lead = await getLead(id);
+    if (lead) playbooks = await listPlaybooks(lead.sourceKey);
   } catch {
     notFound();
   }
@@ -124,7 +121,31 @@ export default async function LeadDetailPage({
           initialNotes={lead.notes}
           statusHistory={lead.statusHistory}
           createdAt={lead.createdAt}
+          score={lead.score}
+          status={lead.status}
+          firstRespondedAt={lead.firstRespondedAt}
+          nextActionAt={lead.nextActionAt}
         />
+      </div>
+
+      {/* 话术 / 素材库：按该线索所属渠道推荐可直接取用的话术、钩子与案例 */}
+      <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              💬 话术 / 素材库
+            </h3>
+            <p className="text-xs text-slate-400 mt-1">
+              针对「{SOURCE_NAMES[lead.sourceKey] ?? lead.sourceKey}」渠道推荐的破冰话术、引流钩子与成交案例，可一键复制。
+            </p>
+          </div>
+          <Link href="/playbooks" className="text-xs font-semibold text-brand hover:underline shrink-0">
+            管理素材库 →
+          </Link>
+        </div>
+        <div className="mt-4">
+          <PlaybookList items={playbooks} showSource />
+        </div>
       </div>
     </div>
   );

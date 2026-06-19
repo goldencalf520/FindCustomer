@@ -57,6 +57,22 @@ const STATEMENTS = [
   )`,
   `ALTER TABLE leads ADD COLUMN IF NOT EXISTS notes TEXT`,
   `ALTER TABLE leads ADD COLUMN IF NOT EXISTS status_history JSONB`,
+  // 杠杆 1：首响计时 + 跟进节奏
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS first_responded_at TIMESTAMPTZ`,
+  `ALTER TABLE leads ADD COLUMN IF NOT EXISTS next_action_at TIMESTAMPTZ`,
+  `CREATE INDEX IF NOT EXISTS leads_next_action_idx ON leads (next_action_at)`,
+  // 杠杆 2：话术 / 素材库 (Playbook)
+  `CREATE TABLE IF NOT EXISTS playbooks (
+    id SERIAL PRIMARY KEY,
+    slug VARCHAR(128) NOT NULL UNIQUE,
+    source_key VARCHAR(64),
+    type VARCHAR(32) NOT NULL,
+    title VARCHAR(256) NOT NULL,
+    content TEXT NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS playbooks_source_key_idx ON playbooks (source_key)`,
 ];
 
 export async function ensureSchema(): Promise<void> {

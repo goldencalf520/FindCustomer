@@ -64,6 +64,10 @@ export const leads = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     notes: text("notes"),
     statusHistory: jsonb("status_history"),
+    // 首次响应时间：第一次联系/跟进该线索的时刻，用于「首响计时」考核
+    firstRespondedAt: timestamp("first_responded_at", { withTimezone: true }),
+    // 下次计划跟进时间：跟进节奏 (cadence) 提醒，到期/逾期会在看板高亮
+    nextActionAt: timestamp("next_action_at", { withTimezone: true }),
   },
   (table) => ({
     sourceExternalUnique: uniqueIndex("leads_source_external_unique").on(
@@ -92,7 +96,33 @@ export const syncRuns = pgTable("sync_runs", {
   finishedAt: timestamp("finished_at", { withTimezone: true }),
 });
 
+/**
+ * 话术 / 素材库 (Playbook)：沉淀各渠道的破冰话术、客户案例、引流钩子，
+ * 在线索详情页一键取用，帮助把陌生人更快转化为客户。
+ */
+export const playbooks = pgTable(
+  "playbooks",
+  {
+    id: serial("id").primaryKey(),
+    // 稳定标识，用于幂等写入内置默认素材
+    slug: varchar("slug", { length: 128 }).notNull().unique(),
+    // 关联渠道 key（zhubajie / xiaohongshu ...）；为空表示通用素材
+    sourceKey: varchar("source_key", { length: 64 }),
+    // script（话术） | case（案例） | hook（引流钩子）
+    type: varchar("type", { length: 32 }).notNull(),
+    title: varchar("title", { length: 256 }).notNull(),
+    content: text("content").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    playbookSourceKeyIdx: index("playbooks_source_key_idx").on(table.sourceKey),
+  })
+);
+
 export type Source = typeof sources.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type NewLead = typeof leads.$inferInsert;
 export type SyncRun = typeof syncRuns.$inferSelect;
+export type Playbook = typeof playbooks.$inferSelect;
+export type NewPlaybook = typeof playbooks.$inferInsert;
