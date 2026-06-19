@@ -5,7 +5,7 @@
   "description": "寻找客户平台 - 通过多渠道数据源发现潜在客源",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx src/db/run-migrations.ts && next build",
     "start": "next start",
     "lint": "next lint",
     "db:push": "drizzle-kit push",

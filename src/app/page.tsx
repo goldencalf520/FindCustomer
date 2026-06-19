@@ -63,9 +63,9 @@ export default async function HomePage({
 }: {
   searchParams: SearchParams;
 }) {
-  let leads;
-  let sources;
-  let stats;
+  let leads: Awaited<ReturnType<typeof listLeads>>;
+  let sources: Awaited<ReturnType<typeof listSources>>;
+  let stats: Awaited<ReturnType<typeof getStats>>;
   try {
     [leads, sources, stats] = await Promise.all([
       listLeads({
