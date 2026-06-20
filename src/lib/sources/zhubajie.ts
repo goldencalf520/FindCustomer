@@ -59,6 +59,62 @@ const SAMPLE: RawLead[] = [
     url: "https://task.zbj.com/example/1004",
     publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 80),
   },
+  {
+    externalId: "zbj-1005",
+    title: "外贸独立站全套搭建与海外 SEO 推广",
+    description:
+      "主营电子配件出口，急需搭建多语言外贸独立站，并做 Google 搜索引擎优化与基础排名提升，要求有外贸建站经验。",
+    category: "软件开发",
+    customerType: "需求方-寻找外包",
+    location: "宁波",
+    budget: 35000,
+    contactName: "林经理",
+    contactChannel: "平台联系按钮",
+    url: "https://task.zbj.com/example/1005",
+    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 12),
+  },
+  {
+    externalId: "zbj-1006",
+    title: "中小企业信息系统等保二级咨询与安全整改",
+    description:
+      "公司自研的 B2B 贸易平台需要过等保二级，目前缺少安全合规专业人员，寻找服务商协助编写文档、安全配置并配合测评机构整改。",
+    category: "专业服务",
+    customerType: "需求方-寻找外包",
+    location: "北京",
+    budget: 18000,
+    contactName: "安全部李工",
+    contactChannel: "站内私信",
+    url: "https://task.zbj.com/example/1006",
+    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
+  },
+  {
+    externalId: "zbj-1007",
+    title: "连锁餐饮品牌全国招商加盟营销方案与代运营",
+    description:
+      "旗下有 30 家直营门店，计划今年放开招商加盟，急需一套线上引流与品牌招商方案，包括自媒体矩阵运营与线索收集。",
+    category: "营销推广",
+    customerType: "需求方-寻找外包",
+    location: "长沙",
+    budget: 60000,
+    contactName: "陈总",
+    contactChannel: "站内私信",
+    url: "https://task.zbj.com/example/1007",
+    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 36),
+  },
+  {
+    externalId: "zbj-1008",
+    title: "企业内部知识库 AI 智能助手系统定制",
+    description:
+      "传统制造企业拥有大量技术手册与规章，希望定制搭建一套本地部署的私有大模型知识库检索系统，支持内部员工问答，保障数据安全。",
+    category: "软件开发",
+    customerType: "需求方-寻找外包",
+    location: "苏州",
+    budget: 95000,
+    contactName: "刘总监",
+    contactChannel: "平台联系按钮",
+    url: "https://task.zbj.com/example/1008",
+    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 48),
+  },
 ];
 
 export const zhubajieAdapter: SourceAdapter = {
