@@ -13,7 +13,7 @@ export function SetupNotice({ error }: { error?: string }) {
           ，并确认该变量在 Build 环境中同样可用。
         </li>
         <li>
-          正常情况下构建时会自动建表并写入数据源与话术库；如需手动重建，本地执行{" "}
+          正常情况下构建期或首次访问页面时会自动建表并写入数据源与话术库；如需手动重建，本地执行{" "}
           <code className="rounded bg-amber-100 px-1">npm run db:seed</code>
           ，或调用{" "}
           <code className="rounded bg-amber-100 px-1">POST /api/setup</code> 与{" "}

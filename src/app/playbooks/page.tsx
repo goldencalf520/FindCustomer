@@ -3,6 +3,7 @@ import { SOURCE_NAMES } from "@/lib/labels";
 import { PlaybookList } from "@/components/PlaybookList";
 import { PlaybookForm } from "@/components/PlaybookForm";
 import { SetupNotice } from "@/components/SetupNotice";
+import { ensureBaseData } from "@/db/init";
 import type { Playbook } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ export default async function PlaybooksPage() {
   let playbooks: Playbook[];
   let sources: Awaited<ReturnType<typeof listSources>>;
   try {
+    await ensureBaseData();
     [playbooks, sources] = await Promise.all([listAllPlaybooks(), listSources()]);
   } catch (err) {
     return <SetupNotice error={err instanceof Error ? err.message : String(err)} />;
@@ -55,7 +57,7 @@ export default async function PlaybooksPage() {
 
       {playbooks.length === 0 && (
         <div className="rounded-xl border border-dashed border-slate-200 bg-white p-10 text-center text-slate-400">
-          暂无素材，请先在上方添加，或调用 /api/setup 写入内置默认素材。
+          暂无素材，系统会自动写入内置默认素材，请刷新页面重试；也可以直接在上方添加。
         </div>
       )}
     </div>

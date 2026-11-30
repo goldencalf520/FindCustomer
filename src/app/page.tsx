@@ -6,6 +6,7 @@ import { SyncButton } from "@/components/SyncButton";
 import { SetupNotice } from "@/components/SetupNotice";
 import { SOURCE_NAMES } from "@/lib/labels";
 import { getFirstResponseState, formatDateTime } from "@/lib/followup";
+import { ensureBaseData } from "@/db/init";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,7 @@ export default async function HomePage({
   let stats: Awaited<ReturnType<typeof getStats>>;
   let queue: Awaited<ReturnType<typeof getFollowUpQueue>>;
   try {
+    await ensureBaseData();
     [leads, sources, stats, queue] = await Promise.all([
       listLeads({
         sourceKey: searchParams.source,

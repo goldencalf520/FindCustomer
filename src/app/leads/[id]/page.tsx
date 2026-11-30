@@ -5,6 +5,7 @@ import { StatusSelect } from "@/components/StatusSelect";
 import { scoreColor, SOURCE_NAMES } from "@/lib/labels";
 import { LeadFollowUp } from "@/components/LeadFollowUp";
 import { PlaybookList } from "@/components/PlaybookList";
+import { ensureBaseData } from "@/db/init";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function LeadDetailPage({
   let lead;
   let playbooks: Awaited<ReturnType<typeof listPlaybooks>> = [];
   try {
+    await ensureBaseData();
     lead = await getLead(id);
     if (lead) playbooks = await listPlaybooks(lead.sourceKey);
   } catch {

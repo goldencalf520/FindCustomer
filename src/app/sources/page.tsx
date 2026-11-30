@@ -1,6 +1,7 @@
 import { listSources, getStats } from "@/lib/queries";
 import { SOURCE_TYPE_LABELS } from "@/lib/labels";
 import { SetupNotice } from "@/components/SetupNotice";
+import { ensureBaseData } from "@/db/init";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,7 @@ export default async function SourcesPage() {
   let sources;
   let stats;
   try {
+    await ensureBaseData();
     [sources, stats] = await Promise.all([listSources(), getStats()]);
   } catch (err) {
     return <SetupNotice error={err instanceof Error ? err.message : String(err)} />;
@@ -51,7 +53,7 @@ export default async function SourcesPage() {
 
       {sources.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-200 bg-white p-10 text-center text-gray-400">
-          暂无数据源。部署构建时会自动初始化；也可手动调用 POST /api/setup。
+          暂无数据源。系统会在首次访问时自动初始化，请刷新页面重试；若持续为空，请检查 DATABASE_URL 配置。
         </div>
       )}
     </div>

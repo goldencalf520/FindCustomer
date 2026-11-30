@@ -106,6 +106,8 @@ npm run dev          # 打开 http://localhost:3000
    `npm run build` 会先执行 `tsx src/db/run-migrations.ts`，幂等地完成
    建表 / 迁移、写入数据源元信息与内置话术库。
    前提是 `DATABASE_URL` 在 **Build 环境**中也可用（Vercel 默认读取同名的项目环境变量）。
+   即使构建期读不到数据库、跳过了初始化，**首次访问任意页面时也会自动补齐**
+   数据源与内置话术库（运行时兜底，同样幂等）。
    若需手动重建或补跑，仍可调用：
    ```bash
    curl -X POST https://<your-app>.vercel.app/api/setup \
