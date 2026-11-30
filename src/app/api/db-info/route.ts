@@ -56,6 +56,32 @@ export async function GET() {
     sourceListLen = -2;
   }
 
+  const tests: Record<string, unknown> = {};
+  try {
+    const a = await db.select({ id: leads.id }).from(leads).limit(3);
+    tests.leadsPlain = a.length;
+    const b = await db
+      .select({ id: leads.id })
+      .from(leads)
+      .orderBy(leads.id)
+      .limit(3);
+    tests.leadsOrdered = b.length;
+    const c = await db.select({ id: sources.id }).from(sources).limit(6);
+    tests.sourcesPlain = c.length;
+    const d = await db
+      .select({ id: sources.id })
+      .from(sources)
+      .orderBy(sources.id)
+      .limit(6);
+    tests.sourcesOrdered = d.length;
+    const e = await db.execute(sql`select count(*) as c from leads`);
+    tests.rawLeadCount = (e as any).rows?.[0]?.c ?? (e as any)[0]?.c;
+    const f = await db.execute(sql`select count(*) as c from sources`);
+    tests.rawSourceCount = (f as any).rows?.[0]?.c ?? (f as any)[0]?.c;
+  } catch (err) {
+    tests.error = String(err);
+  }
+
   return NextResponse.json({
     hostHash,
     dbNameHash,
@@ -67,6 +93,7 @@ export async function GET() {
     playbooks: Number(p[0]?.value ?? 0),
     lead1,
     sourceListLen,
+    tests,
     vercelEnv: process.env.VERCEL_ENV ?? null,
     targetEnv: process.env.VERCEL_TARGET_ENV ?? null,
     vercelUrl: process.env.VERCEL_URL ?? null,
