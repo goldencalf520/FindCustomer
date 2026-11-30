@@ -40,7 +40,7 @@
   线索详情页可「标记已首响」并设置下次跟进时间，状态首次推进出「新线索」会自动记录首响时间。
 - 💬 **话术 / 素材库 (Playbook)**：在 `/playbooks` 沉淀各渠道的破冰话术、引流钩子与成交案例，
   线索详情页按所属渠道推荐可一键复制的素材，降低触达门槛、快速建立信任。
-  内置默认素材随 `npm run db:seed` 或 `POST /api/setup` 幂等写入。
+  内置默认素材随构建自动初始化（`npm run db:seed` 或 `POST /api/setup` 亦可幂等写入）。
 
 > ⚠️ **合规说明**：内置适配器返回的是 **示例 Mock 数据**，用于跑通完整流程与演示。
 > 接入真实数据时，请在各 adapter 的 `fetch()` 扩展点中实现，并务必遵守各平台的
@@ -63,6 +63,8 @@ src/
 │   ├── schema.ts             # Drizzle 表结构（sources / leads / sync_runs）
 │   ├── client.ts             # Neon + Drizzle 客户端
 │   ├── migrate.ts            # 幂等建表 SQL
+│   ├── init.ts               # 一键初始化（建表 + 数据源 + 话术库）
+│   ├── run-migrations.ts     # 构建期自动初始化入口
 │   └── seed.ts               # 本地一键初始化脚本
 └── lib/
     ├── sources/              # ★ 数据源适配器
@@ -100,7 +102,11 @@ npm run dev          # 打开 http://localhost:3000
    - `DATABASE_URL`：Neon 连接串
    - `SYNC_SECRET`：自定义随机字符串（保护写接口）
    - `CRON_SECRET`：建议与 `SYNC_SECRET` 设为相同值（供 Vercel Cron 鉴权）
-3. 部署完成后初始化一次：
+3. 构建时自动初始化（**无需手动操作**）：
+   `npm run build` 会先执行 `tsx src/db/run-migrations.ts`，幂等地完成
+   建表 / 迁移、写入数据源元信息与内置话术库。
+   前提是 `DATABASE_URL` 在 **Build 环境**中也可用（Vercel 默认读取同名的项目环境变量）。
+   若需手动重建或补跑，仍可调用：
    ```bash
    curl -X POST https://<your-app>.vercel.app/api/setup \
      -H "Authorization: Bearer <SYNC_SECRET>"
@@ -108,7 +114,7 @@ npm run dev          # 打开 http://localhost:3000
      -H "Authorization: Bearer <SYNC_SECRET>"
    ```
    或直接在看板点击「立即同步数据源」。
-4. `vercel.json` 已配置每 6 小时自动同步一次。
+4. `vercel.json` 已配置每天自动同步一次。
 
 ## 新增一个数据源（渠道）
 

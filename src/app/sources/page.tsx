@@ -51,7 +51,7 @@ export default async function SourcesPage() {
 
       {sources.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-200 bg-white p-10 text-center text-gray-400">
-          暂无数据源。请调用 /api/setup 初始化。
+          暂无数据源。部署构建时会自动初始化；也可手动调用 POST /api/setup。
         </div>
       )}
     </div>
