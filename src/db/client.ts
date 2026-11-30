@@ -5,8 +5,10 @@ import * as schema from "./schema";
 const databaseUrl = process.env.DATABASE_URL;
 
 // 创建底层的 baseDb 实例用于类型推导，如果未定义 databaseUrl，则使用 dummy 函数，防止 neon() 校验连接串格式报错
+// 注意：Next.js 会接管全局 fetch 并默认缓存响应。Neon 的 HTTP 驱动底层走 fetch，
+// 若不显式禁用缓存，同样的 SQL 会返回首次执行时的旧结果（写入成功后页面仍读不到）。
 const sql = databaseUrl
-  ? neon(databaseUrl)
+  ? neon(databaseUrl, { fetchOptions: { cache: "no-store" } })
   : (() => {
       throw new Error(
         "DATABASE_URL 未配置。请在 .env.local 或 Vercel 环境变量中设置 Neon 连接串。"

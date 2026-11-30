@@ -1,19 +1,11 @@
-import { createHash } from "crypto";
-import { count } from "drizzle-orm";
 import { listSources, getStats } from "@/lib/queries";
 import { SOURCE_TYPE_LABELS } from "@/lib/labels";
 import { SetupNotice } from "@/components/SetupNotice";
 import { ensureBaseData } from "@/db/init";
-import { db } from "@/db/client";
-import { leads, playbooks } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
 
-export default async function SourcesPage({
-  searchParams,
-}: {
-  searchParams?: { debug?: string };
-}) {
+export default async function SourcesPage() {
   let sources;
   let stats;
   try {
@@ -23,39 +15,8 @@ export default async function SourcesPage({
     return <SetupNotice error={err instanceof Error ? err.message : String(err)} />;
   }
 
-  let debugInfo: Record<string, unknown> | null = null;
-  if (searchParams?.debug === "1") {
-    let hostHash = "none";
-    let dbNameHash = "none";
-    try {
-      const parsed = new URL(process.env.DATABASE_URL ?? "");
-      hostHash = createHash("sha256").update(parsed.host).digest("hex").slice(0, 8);
-      dbNameHash = createHash("sha256").update(parsed.pathname).digest("hex").slice(0, 8);
-    } catch {
-      // ignore
-    }
-    const [lc, pc] = await Promise.all([
-      db.select({ value: count() }).from(leads),
-      db.select({ value: count() }).from(playbooks),
-    ]);
-    debugInfo = {
-      hostHash,
-      dbNameHash,
-      sourcesFromQuery: sources.length,
-      leads: Number(lc[0]?.value ?? 0),
-      playbooks: Number(pc[0]?.value ?? 0),
-      vercelEnv: process.env.VERCEL_ENV ?? null,
-      region: process.env.VERCEL_REGION ?? null,
-    };
-  }
-
   return (
     <div className="space-y-6">
-      {debugInfo && (
-        <pre className="rounded-lg bg-gray-100 p-3 text-xs">
-          {JSON.stringify(debugInfo, null, 2)}
-        </pre>
-      )}
       <div>
         <h1 className="text-2xl font-bold">数据源渠道</h1>
         <p className="text-sm text-gray-500">
