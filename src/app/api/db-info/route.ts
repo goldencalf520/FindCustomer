@@ -86,6 +86,46 @@ export async function GET() {
     tests.countLeadsRow = JSON.stringify(l);
     tests.countSourcesRow = JSON.stringify(s);
     tests.countPlaybooksRow = JSON.stringify(p);
+
+    // 检查是否存在同名表分布在多个 schema，以及各 schema 的行数
+    const tableRows = await db.execute(
+      sql`select table_schema, table_name from information_schema.tables
+          where table_name in ('leads','sources','playbooks')
+          order by table_schema, table_name`
+    );
+    const tableList = ((tableRows as any).rows ?? tableRows) as Array<{
+      table_schema: string;
+      table_name: string;
+    }>;
+    tests.tableList = tableList;
+
+    const schemaCounts: Record<string, unknown> = {};
+    for (const schema of [...new Set(tableList.map((r) => r.table_schema))]) {
+      const counts: Record<string, unknown> = {};
+      for (const table of ["leads", "sources", "playbooks"]) {
+        try {
+          const res = await db.execute(
+            sql.raw(
+              `select count(*) as c from "${schema}"."${table}"`
+            )
+          );
+          const row = ((res as any).rows ?? res) as any[];
+          counts[table] = row?.[0]?.c ?? null;
+        } catch (err) {
+          counts[table] = `err: ${String(err).slice(0, 80)}`;
+        }
+      }
+      schemaCounts[schema] = counts;
+    }
+    tests.schemaCounts = schemaCounts;
+
+    const schemaSamples: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const res = await db.execute(sql`select current_schema() as s`);
+      const row = ((res as any).rows ?? res) as any[];
+      schemaSamples.push(String(row?.[0]?.s ?? "null"));
+    }
+    tests.schemaSamples = schemaSamples;
   } catch (err) {
     tests.error = String(err);
   }
