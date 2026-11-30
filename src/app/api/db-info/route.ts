@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { count, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { leads, playbooks, sources } from "@/db/schema";
-import { getLead, listSources } from "@/lib/queries";
+import { getLead, listAllPlaybooks, listSources } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +78,14 @@ export async function GET() {
     tests.rawLeadCount = (e as any).rows?.[0]?.c ?? (e as any)[0]?.c;
     const f = await db.execute(sql`select count(*) as c from sources`);
     tests.rawSourceCount = (f as any).rows?.[0]?.c ?? (f as any)[0]?.c;
+    tests.sourcesAll = (await db.select().from(sources)).length;
+    tests.sourcesAllOrdered = (
+      await db.select().from(sources).orderBy(sources.id)
+    ).length;
+    tests.listAllPlaybooks = (await listAllPlaybooks()).length;
+    tests.countLeadsRow = JSON.stringify(l);
+    tests.countSourcesRow = JSON.stringify(s);
+    tests.countPlaybooksRow = JSON.stringify(p);
   } catch (err) {
     tests.error = String(err);
   }
